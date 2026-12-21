@@ -32,10 +32,7 @@ export function authenticateToken(
   try {
     const decoded = jwt.verify(token, secret);
 
-    if (
-      typeof decoded === "string" ||
-      !decoded.sub
-    ) {
+    if (typeof decoded === "string" || typeof decoded.sub !== "string") {
       return res.status(401).json({
         success: false,
         message: "Invalid authentication token"
