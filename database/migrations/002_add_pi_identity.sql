@@ -1,0 +1,10 @@
+ALTER TABLE users
+  ALTER COLUMN email DROP NOT NULL,
+  ALTER COLUMN password_hash DROP NOT NULL;
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS pi_uid TEXT,
+  ADD COLUMN IF NOT EXISTS pi_username VARCHAR(150);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_pi_uid
+  ON users (pi_uid);

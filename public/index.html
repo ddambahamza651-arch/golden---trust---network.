@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111a2e">
+    <title>Golden Trust Network</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="brand">
+        <div class="brand-mark" aria-hidden="true">GT</div>
+        <div>
+          <p class="eyebrow">PI NETWORK</p>
+          <h1>Golden Trust Network</h1>
+        </div>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">TRUST · CONNECT · PROSPER</p>
+        <h2>Build your trusted network.</h2>
+        <p>Sign in with your Pi account or use your existing GTN account.</p>
+      </section>
+
+      <section id="signed-out" class="card">
+        <button id="pi-login" class="button button-pi" type="button">
+          Continue with Pi
+        </button>
+        <p class="helper">Pi sign-in is verified securely by the GTN server.</p>
+
+        <div class="divider"><span>or use email</span></div>
+
+        <form id="email-form">
+          <label id="name-field" class="hidden">
+            Full name
+            <input id="full-name" name="fullName" autocomplete="name" maxlength="150">
+          </label>
+          <label>
+            Email
+            <input id="email" name="email" type="email" autocomplete="email" required>
+          </label>
+          <label>
+            Password
+            <input id="password" name="password" type="password"
+                   autocomplete="current-password" minlength="12" required>
+          </label>
+          <button id="email-submit" class="button button-secondary" type="submit">
+            Sign in with email
+          </button>
+        </form>
+
+        <button id="mode-toggle" class="text-button" type="button">
+          New to GTN? Create an email account
+        </button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="signed-in" class="card hidden" aria-live="polite">
+        <p class="eyebrow">SIGNED IN</p>
+        <h2 id="profile-name"></h2>
+        <p id="profile-details" class="helper"></p>
+        <button id="sign-out" class="button button-secondary" type="button">Sign out</button>
+      </section>
+
+      <footer>
+        <p>Pi authentication is handled by Pi Network and verified server-side.</p>
+      </footer>
+    </main>
+  </body>
+</html>

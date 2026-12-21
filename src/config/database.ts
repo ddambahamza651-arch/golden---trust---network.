@@ -1,15 +1,14 @@
-
 import { Pool } from "pg";
-import dotenv from "dotenv";
 
-dotenv.config();
+const connectionString = process.env.DATABASE_URL;
 
-if (!process.env.DATABASE_URL) {
+if (!connectionString) {
   throw new Error("DATABASE_URL is not configured");
 }
 
 export const database = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString,
+  connectionTimeoutMillis: 5_000,
   ssl: process.env.NODE_ENV === "production"
     ? { rejectUnauthorized: true }
     : false

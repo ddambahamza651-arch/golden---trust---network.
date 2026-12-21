@@ -1,0 +1,99 @@
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const http = require("node:http");
+const { once } = require("node:events");
+const { test } = require("node:test");
+
+const listen = (server) =>
+  new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+const close = (server) =>
+  new Promise((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve()))
+  );
+
+test("serves the app and safely handles authentication and failure paths", async (t) => {
+  let piRequestSeen = false;
+  const piApi = http.createServer((req, res) => {
+    piRequestSeen =
+      req.url === "/v2/me" &&
+      req.headers.authorization === "Bearer invalid-token";
+    res.writeHead(401, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "invalid token" }));
+  });
+  await listen(piApi);
+
+  const portProbe = http.createServer();
+  await listen(portProbe);
+  const appPort = portProbe.address().port;
+  await close(portProbe);
+
+  const app = spawn(process.execPath, ["dist/server.js"], {
+    cwd: process.cwd(),
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      DATABASE_URL: "postgresql://test:test@127.0.0.1:1/gtn",
+      JWT_SECRET: "test-only-secret-not-for-production",
+      NODE_ENV: "test",
+      PI_API_URL: `http://127.0.0.1:${piApi.address().port}`,
+      PI_SANDBOX: "true",
+      PORT: String(appPort)
+    }
+  });
+
+  t.after(async () => {
+    app.kill("SIGTERM");
+    await once(app, "exit");
+    await close(piApi);
+  });
+
+  const base = `http://127.0.0.1:${appPort}`;
+  let home;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    try {
+      home = await fetch(base);
+      break;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
+  assert.ok(home, "server should start");
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /Golden Trust Network/);
+
+  const config = await fetch(`${base}/api/public-config`).then((res) => res.json());
+  assert.equal(config.piSandbox, true);
+
+  const piLogin = await fetch(`${base}/api/auth/pi`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ accessToken: "invalid-token" })
+  });
+  assert.equal(piLogin.status, 401);
+  assert.equal(piRequestSeen, true);
+
+  const badPiInput = await fetch(`${base}/api/auth/pi`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}"
+  });
+  assert.equal(badPiInput.status, 400);
+
+  const badJson = await fetch(`${base}/api/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{"
+  });
+  assert.equal(badJson.status, 400);
+
+  const noToken = await fetch(`${base}/api/auth/me`);
+  assert.equal(noToken.status, 401);
+
+  const health = await fetch(`${base}/api/health`);
+  assert.equal(health.status, 500);
+
+  const missing = await fetch(`${base}/not-a-route`);
+  assert.equal(missing.status, 404);
+});
