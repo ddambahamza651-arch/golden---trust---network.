@@ -64,6 +64,7 @@ test("serves the app and safely handles authentication and failure paths", async
   assert.match(await home.text(), /Golden Trust Network/);
 
   const config = await fetch(`${base}/api/public-config`).then((res) => res.json());
+  assert.equal(config.demoMode, false);
   assert.equal(config.piSandbox, true);
 
   const piLogin = await fetch(`${base}/api/auth/pi`, {
@@ -96,4 +97,60 @@ test("serves the app and safely handles authentication and failure paths", async
 
   const missing = await fetch(`${base}/not-a-route`);
   assert.equal(missing.status, 404);
+});
+
+test("demo mode serves the preview without a database and disables authentication", async (t) => {
+  const portProbe = http.createServer();
+  await listen(portProbe);
+  const appPort = portProbe.address().port;
+  await close(portProbe);
+
+  const env = {
+    ...process.env,
+    DEMO_MODE: "true",
+    PORT: String(appPort)
+  };
+  delete env.DATABASE_URL;
+  delete env.JWT_SECRET;
+
+  const app = spawn(process.execPath, ["dist/server.js"], {
+    cwd: process.cwd(),
+    stdio: "ignore",
+    env
+  });
+
+  t.after(async () => {
+    app.kill("SIGTERM");
+    await once(app, "exit");
+  });
+
+  const base = `http://127.0.0.1:${appPort}`;
+  let home;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    try {
+      home = await fetch(base);
+      break;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
+  assert.ok(home, "demo server should start without database configuration");
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /Explore sample profile/);
+
+  const config = await fetch(`${base}/api/public-config`).then((res) => res.json());
+  assert.equal(config.demoMode, true);
+  assert.equal(config.piSandbox, false);
+
+  const health = await fetch(`${base}/api/health`);
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).status, "demo");
+
+  const piLogin = await fetch(`${base}/api/auth/pi`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ accessToken: "demo-token" })
+  });
+  assert.equal(piLogin.status, 503);
 });
