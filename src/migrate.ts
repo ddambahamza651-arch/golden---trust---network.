@@ -1,10 +1,11 @@
+import "dotenv/config";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { database } from "./config/database";
 
 const migrationLock = [1073741824, 1982];
 
 async function applyMigrations(): Promise<void> {
+  const { database } = await import("./config/database");
   const client = await database.connect();
   let lockAcquired = false;
 
@@ -57,7 +58,11 @@ async function applyMigrations(): Promise<void> {
   }
 }
 
-applyMigrations().catch((error: unknown) => {
-  console.error("Database migration failed:", error);
-  process.exitCode = 1;
-});
+if (process.env.DEMO_MODE === "true") {
+  console.info("Skipping database migrations in demo mode.");
+} else {
+  applyMigrations().catch((error: unknown) => {
+    console.error("Database migration failed:", error);
+    process.exitCode = 1;
+  });
+}

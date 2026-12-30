@@ -2,6 +2,9 @@ const signedOut = document.querySelector("#signed-out");
 const signedIn = document.querySelector("#signed-in");
 const statusMessage = document.querySelector("#status");
 const piLoginButton = document.querySelector("#pi-login");
+const authOptions = document.querySelector("#auth-options");
+const demoOptions = document.querySelector("#demo-options");
+const demoPreviewButton = document.querySelector("#demo-preview");
 const emailForm = document.querySelector("#email-form");
 const modeToggle = document.querySelector("#mode-toggle");
 const nameField = document.querySelector("#name-field");
@@ -13,6 +16,7 @@ const tokenStorageKey = "gtn-session-token";
 
 let isRegisterMode = false;
 let piReady = false;
+let isDemoMode = false;
 
 function showStatus(message, isSuccess = false) {
   statusMessage.textContent = message;
@@ -43,6 +47,7 @@ function renderSignedIn(user) {
   const name = user.fullName || user.full_name || user.piUsername || user.pi_username || "GTN member";
   const email = user.email || "";
   const piName = user.piUsername || user.pi_username || "";
+  document.querySelector("#account-state").textContent = "SIGNED IN";
   document.querySelector("#profile-name").textContent = name;
   document.querySelector("#profile-details").textContent =
     [piName ? `Pi: @${piName}` : "", email].filter(Boolean).join(" · ") ||
@@ -56,6 +61,15 @@ function saveSession(result) {
   renderSignedIn(result.user);
   showStatus("");
 }
+
+demoPreviewButton.addEventListener("click", () => {
+  document.querySelector("#account-state").textContent = "DEMO PREVIEW — NOT AUTHENTICATED";
+  document.querySelector("#profile-name").textContent = "Sample GTN member";
+  document.querySelector("#profile-details").textContent =
+    "Sample data only · No Pi account is connected";
+  signedOut.classList.add("hidden");
+  signedIn.classList.remove("hidden");
+});
 
 modeToggle.addEventListener("click", () => {
   isRegisterMode = !isRegisterMode;
@@ -133,6 +147,10 @@ document.querySelector("#sign-out").addEventListener("click", () => {
   sessionStorage.removeItem(tokenStorageKey);
   signedIn.classList.add("hidden");
   signedOut.classList.remove("hidden");
+  if (isDemoMode) {
+    showStatus("");
+    return;
+  }
   emailForm.reset();
   showStatus("You have signed out.", true);
 });
@@ -140,6 +158,18 @@ document.querySelector("#sign-out").addEventListener("click", () => {
 async function initialize() {
   try {
     const config = await request("/api/public-config");
+    isDemoMode = config.demoMode === true;
+    if (isDemoMode) {
+      sessionStorage.removeItem(tokenStorageKey);
+      authOptions.classList.add("hidden");
+      demoOptions.classList.remove("hidden");
+      document.querySelector("#intro-details").textContent =
+        "Explore a sample GTN member experience. No real account or Pi authentication is used.";
+      document.querySelector("#footer-note").textContent =
+        "Contest demo only. Pi sign-in is unavailable while awaiting Pi Network authorization.";
+      return;
+    }
+
     if (window.Pi) {
       window.Pi.init({ version: "2.0", sandbox: config.piSandbox });
       piReady = true;

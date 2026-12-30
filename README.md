@@ -5,16 +5,17 @@ Golden Trust Network is a Pi Network-enabled identity and community foundation. 
 ## Requirements
 
 - Node.js 22 or later
-- PostgreSQL
-- A Pi app registered in the Pi Developer Portal
+- PostgreSQL and a Pi app registered in the Pi Developer Portal for real authentication
 
 ## Local development
 
-1. Copy `.env.example` to `.env`; set `DATABASE_URL` and a strong `JWT_SECRET`.
-2. Set `PI_SANDBOX=true` for a Pi sandbox app, and configure its development URL in the Pi Developer Portal.
-3. Install dependencies with `npm ci`.
-4. Run `npm run build && npm run migrate` to create/update the database schema.
-5. Run `npm run dev` and open the server in Pi Browser for Pi sign-in.
+1. Copy `.env.example` to `.env`.
+2. Set `DEMO_MODE=true` to run a contest preview without a database or Pi authorization. The preview uses a clearly labeled sample profile and disables authentication endpoints.
+3. For real authentication, set `DEMO_MODE=false`, `DATABASE_URL`, and a strong `JWT_SECRET`.
+4. Set `PI_SANDBOX=true` for a Pi sandbox app, and configure its development URL in the Pi Developer Portal.
+5. Install dependencies with `npm ci`.
+6. Run `npm run build`; for real authentication, also run `npm run migrate` to create/update the database schema.
+7. Run `npm run dev`. Open the server in Pi Browser for real Pi sign-in.
 
 Use `npm run build` to compile the TypeScript backend and `npm start` to run it. The Pi JavaScript SDK is loaded by the browser from Pi's official SDK host; it is not a server-side dependency.
 
@@ -30,4 +31,6 @@ Pi and email sign-ins create or use distinct account identities; account linking
 
 ## Deployment
 
-Set `DATABASE_URL`, a strong `JWT_SECRET`, `PI_API_URL=https://api.minepi.com`, `PI_SANDBOX=false`, and `NODE_ENV=production` in Railway. Keep any Pi server API key in Railway secrets only; it is never sent to the browser. Railway runs the checked-in, serialized database migrations before switching to the new deployment.
+For a contest preview before Pi authorization, set `DEMO_MODE=true` in Railway. The app can start without a database, skips migrations, and disables authentication routes; the sample profile is not a real account.
+
+For real authentication, set `DEMO_MODE=false`, `DATABASE_URL`, a strong `JWT_SECRET`, `PI_API_URL=https://api.minepi.com`, `PI_SANDBOX=false`, and `NODE_ENV=production` in Railway. Keep any Pi server API key in Railway secrets only; it is never sent to the browser. Railway runs the checked-in, serialized database migrations before switching to the new deployment.
