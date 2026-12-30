@@ -62,6 +62,17 @@ function saveSession(result) {
   showStatus("");
 }
 
+function enableDemoMode() {
+  isDemoMode = true;
+  sessionStorage.removeItem(tokenStorageKey);
+  authOptions.classList.add("hidden");
+  demoOptions.classList.remove("hidden");
+  document.querySelector("#intro-details").textContent =
+    "Explore a sample GTN member experience. No real account or Pi authentication is used.";
+  document.querySelector("#footer-note").textContent =
+    "Contest demo only. Pi sign-in is unavailable while awaiting Pi Network authorization.";
+}
+
 demoPreviewButton.addEventListener("click", () => {
   document.querySelector("#account-state").textContent = "DEMO PREVIEW — NOT AUTHENTICATED";
   document.querySelector("#profile-name").textContent = "Sample GTN member";
@@ -157,16 +168,20 @@ document.querySelector("#sign-out").addEventListener("click", () => {
 
 async function initialize() {
   try {
+    const previewResponse = await fetch("./static-preview.json");
+    if (previewResponse.ok && (await previewResponse.json()).demoMode === true) {
+      enableDemoMode();
+      return;
+    }
+  } catch {
+    // The marker is only present in the GitHub Pages build.
+  }
+
+  try {
     const config = await request("/api/public-config");
     isDemoMode = config.demoMode === true;
     if (isDemoMode) {
-      sessionStorage.removeItem(tokenStorageKey);
-      authOptions.classList.add("hidden");
-      demoOptions.classList.remove("hidden");
-      document.querySelector("#intro-details").textContent =
-        "Explore a sample GTN member experience. No real account or Pi authentication is used.";
-      document.querySelector("#footer-note").textContent =
-        "Contest demo only. Pi sign-in is unavailable while awaiting Pi Network authorization.";
+      enableDemoMode();
       return;
     }
 
