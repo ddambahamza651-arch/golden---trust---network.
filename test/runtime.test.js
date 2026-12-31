@@ -154,3 +154,82 @@ test("demo mode serves the preview without a database and disables authenticatio
   });
   assert.equal(piLogin.status, 503);
 });
+
+test("real-auth mode exits with a clear error when its deployment settings are missing", async () => {
+  const app = spawn(process.execPath, ["dist/server.js"], {
+    cwd: process.cwd(),
+    stdio: ["ignore", "ignore", "pipe"],
+    env: {
+      ...process.env,
+      DEMO_MODE: "false",
+      DATABASE_URL: "",
+      JWT_SECRET: "",
+      NODE_ENV: "",
+      PI_SANDBOX: "",
+      PORT: "5000"
+    }
+  });
+  let stderr = "";
+  app.stderr.setEncoding("utf8");
+  app.stderr.on("data", (chunk) => {
+    stderr += chunk;
+  });
+
+  const [code] = await once(app, "exit");
+  assert.equal(code, 1);
+  assert.match(
+    stderr,
+    /Missing required runtime settings: DATABASE_URL, JWT_SECRET, NODE_ENV, PI_SANDBOX/
+  );
+});
+
+test("real-auth mode rejects a weak production JWT secret before listening", async () => {
+  const app = spawn(process.execPath, ["dist/server.js"], {
+    cwd: process.cwd(),
+    stdio: ["ignore", "ignore", "pipe"],
+    env: {
+      ...process.env,
+      DEMO_MODE: "false",
+      DATABASE_URL: "postgresql://test:test@127.0.0.1:1/gtn",
+      JWT_SECRET: "too-short",
+      PI_SANDBOX: "false",
+      NODE_ENV: "production",
+      PORT: "5000"
+    }
+  });
+  let stderr = "";
+  app.stderr.setEncoding("utf8");
+  app.stderr.on("data", (chunk) => {
+    stderr += chunk;
+  });
+
+  const [code] = await once(app, "exit");
+  assert.equal(code, 1);
+  assert.match(stderr, /JWT_SECRET must be at least 32 bytes/);
+});
+
+test("production mode rejects a non-HTTPS Pi API URL before listening", async () => {
+  const app = spawn(process.execPath, ["dist/server.js"], {
+    cwd: process.cwd(),
+    stdio: ["ignore", "ignore", "pipe"],
+    env: {
+      ...process.env,
+      DEMO_MODE: "false",
+      DATABASE_URL: "postgresql://test:test@127.0.0.1:1/gtn",
+      JWT_SECRET: "test-secret-at-least-thirty-two-bytes",
+      NODE_ENV: "production",
+      PI_API_URL: "http://api.minepi.com",
+      PI_SANDBOX: "false",
+      PORT: "5000"
+    }
+  });
+  let stderr = "";
+  app.stderr.setEncoding("utf8");
+  app.stderr.on("data", (chunk) => {
+    stderr += chunk;
+  });
+
+  const [code] = await once(app, "exit");
+  assert.equal(code, 1);
+  assert.match(stderr, /PI_API_URL must use HTTPS in production/);
+});
