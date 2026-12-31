@@ -33,4 +33,18 @@ Pi and email sign-ins create or use distinct account identities; account linking
 
 For a contest preview before Pi authorization, set `DEMO_MODE=true` in Railway. The app can start without a database, skips migrations, and disables authentication routes; the sample profile is not a real account.
 
-For real authentication, set `DEMO_MODE=false`, `DATABASE_URL`, a strong `JWT_SECRET`, `PI_API_URL=https://api.minepi.com`, `PI_SANDBOX=false`, and `NODE_ENV=production` in Railway. Keep any Pi server API key in Railway secrets only; it is never sent to the browser. Railway runs the checked-in, serialized database migrations before switching to the new deployment.
+### Railway production setup
+
+The repository is configured to build with Railpack, run database migrations before deployment, and check `/api/health`. Before deploying real authentication:
+
+1. Add a Railway PostgreSQL service and set `DATABASE_URL` to its connection URL.
+2. Set these variables on the app service:
+   - `DEMO_MODE=false`
+   - `NODE_ENV=production`
+   - `JWT_SECRET` to a randomly generated secret of at least 32 bytes
+   - `JWT_EXPIRES_IN=24h` (or another positive duration such as `12h`)
+   - `PI_API_URL=https://api.minepi.com`
+   - `PI_SANDBOX=false` for the production Pi app, or `true` while testing with Pi Sandbox
+3. Configure the matching Railway public URL in the Pi Developer Portal and complete any required Pi app authorization.
+
+The app now fails startup with a clear error if required real-auth settings are missing or invalid. Railway runs the checked-in, serialized database migrations before switching to the new deployment. Keep any Pi server API key in Railway secrets only; it is never sent to the browser.
